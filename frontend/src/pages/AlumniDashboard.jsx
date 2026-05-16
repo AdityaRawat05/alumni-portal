@@ -19,7 +19,7 @@ import { alumniAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 const AlumniDashboard = () => {
-  const { user, userProfile } = useAuth();
+  const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [requests, setRequests] = useState([]);
   const [connections, setConnections] = useState([]);

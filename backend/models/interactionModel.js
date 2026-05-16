@@ -127,12 +127,13 @@ export class InteractionRequest {
     return result.rows;
   }
 
-  static async checkExistingConnection(student_id, alumni_id) {
+  static async checkExistingConnection(user1_id, user2_id) {
     const query = `
       SELECT * FROM interaction_requests 
-      WHERE student_id = $1 AND alumni_id = $2
+      WHERE (student_id = $1 AND alumni_id = $2)
+         OR (student_id = $2 AND alumni_id = $1)
     `;
-    const result = await pool.query(query, [student_id, alumni_id]);
+    const result = await pool.query(query, [user1_id, user2_id]);
     return result.rows[0];
   }
 

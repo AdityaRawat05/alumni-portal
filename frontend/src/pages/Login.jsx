@@ -11,7 +11,7 @@ import {
   FaArrowLeft
 } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
-import toast from 'react-hot-toast';
+
 
 const Login = () => {
   const navigate = useNavigate();
@@ -24,11 +24,8 @@ const Login = () => {
     register,
     handleSubmit,
     formState: { errors },
-    reset,
-    watch
+    reset
   } = useForm();
-
-  const password = watch('password');
 
   const onSubmit = async (data) => {
     setLoading(true);

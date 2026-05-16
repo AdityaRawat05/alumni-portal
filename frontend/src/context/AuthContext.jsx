@@ -1,7 +1,9 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useEffect } from 'react';
 import api from '../services/api';
 import { jwtDecode } from 'jwt-decode';
 import toast from 'react-hot-toast';
+import { io } from 'socket.io-client';
 
 const AuthContext = createContext(null);
 
@@ -9,6 +11,16 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [userProfile, setUserProfile] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [socket, setSocket] = useState(null);
+
+    const initSocketConnection = (token) => {
+        if (socket) socket.disconnect();
+        const baseUrl = import.meta.env.VITE_API_BASE_URL.replace('/api', '');
+        const newSocket = io(baseUrl, {
+            auth: { token }
+        });
+        setSocket(newSocket);
+    };
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -18,6 +30,9 @@ export const AuthProvider = ({ children }) => {
                 setUser(decodedToken);
                 api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
+                // Init socket
+                initSocketConnection(token);
+
                 // Fetch user profile asynchronously
                 fetchUserProfile();
             } catch (error) {
@@ -25,7 +40,11 @@ export const AuthProvider = ({ children }) => {
                 localStorage.removeItem('token');
             }
         }
-        setLoading(false); // Set loading to false immediately to allow app to render
+        setLoading(false);
+
+        return () => {
+            if (socket) socket.disconnect();
+        };
     }, []);
 
     const fetchUserProfile = async () => {
@@ -50,6 +69,8 @@ export const AuthProvider = ({ children }) => {
             setUser(decodedToken);
             setUserProfile(userData);
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+            
+            initSocketConnection(token);
             
             toast.success('Login successful!');
             return { success: true };
@@ -114,6 +135,10 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
         setUserProfile(null);
         delete api.defaults.headers.common['Authorization'];
+        if (socket) {
+            socket.disconnect();
+            setSocket(null);
+        }
         toast.success('Logged out successfully');
     };
 
@@ -145,6 +170,7 @@ export const AuthProvider = ({ children }) => {
         user,
         userProfile,
         loading,
+        socket,
         login,
         logout,
         registerStudent,

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { 
@@ -20,7 +19,6 @@ import { alumniAPI, studentAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 const ProfilePage = () => {
-  const navigate = useNavigate();
   const { user, userProfile, isStudent, isAlumni, isAdmin, updateProfile } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,12 +29,12 @@ const ProfilePage = () => {
     register,
     handleSubmit,
     formState: { errors },
-    reset,
-    watch
+    reset
   } = useForm();
 
   useEffect(() => {
     fetchProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchProfile = async () => {
@@ -149,7 +147,7 @@ const ProfilePage = () => {
     return { status: 'active', message: 'Active Profile', color: 'green' };
   };
 
-  const StatusBadge = ({ status, message, color }) => {
+  const StatusBadge = ({ message, color }) => {
     const colorClasses = {
       green: 'bg-green-100 text-green-800',
       yellow: 'bg-yellow-100 text-yellow-800',
@@ -164,7 +162,7 @@ const ProfilePage = () => {
     );
   };
 
-  const InfoField = ({ icon, label, value, editable = false, type = 'text', register, error, name }) => (
+  const InfoField = ({ icon, label, value, type = 'text', register, error, name }) => (
     <div className="mb-4">
       <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
         {icon}

@@ -13,11 +13,11 @@ import {
   FaUserTie
 } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
-import { messageAPI, alumniAPI, studentAPI } from '../services/api';
+import { messageAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 const ChatPage = () => {
-  const { user, isStudent, isAlumni } = useAuth();
+  const { user, isStudent, socket } = useAuth();
   const [conversations, setConversations] = useState([]);
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -40,6 +40,25 @@ const ChatPage = () => {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  useEffect(() => {
+    if (!socket) return;
+    
+    const handleNewMessage = (incomingMessage) => {
+      // If the incoming message belongs to the current conversation
+      if (selectedConversation && (incomingMessage.sender_id === selectedConversation.other_user_id || incomingMessage.receiver_id === selectedConversation.other_user_id)) {
+          setMessages(prev => [...prev, incomingMessage]);
+      }
+      // Refresh conversation list to update unread counts and last message snippet
+      fetchConversations();
+    };
+
+    socket.on('new_message', handleNewMessage);
+
+    return () => {
+      socket.off('new_message', handleNewMessage);
+    };
+  }, [socket, selectedConversation]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

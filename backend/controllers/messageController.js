@@ -56,9 +56,17 @@ export const sendMessage = async (req, res, next) => {
             message
         });
         
+        // Fetch the full message with sender details
+        const fullMessage = await Message.findById(newMessage.id);
+        
+        // Emit socket event to the receiver
+        import('../services/socket.js').then(({ emitToUser }) => {
+            emitToUser(parseInt(receiverId), 'new_message', fullMessage);
+        }).catch(err => console.error('Failed to emit socket event:', err));
+        
         res.status(201).json({ 
             message: 'Message sent successfully.',
-            data: newMessage
+            data: fullMessage
         });
     } catch (error) {
         next(error);

@@ -59,31 +59,24 @@ export class Message {
 
   static async getConversationsForUser(user_id) {
     const query = `
-      SELECT DISTINCT 
+      SELECT 
         CASE 
-          WHEN m.sender_id = $1 THEN m.receiver_id
-          ELSE m.sender_id
+          WHEN ir.student_id = $1 THEN ir.alumni_id 
+          ELSE ir.student_id 
         END as other_user_id,
-        CASE 
-          WHEN m.sender_id = $1 THEN ru.name
-          ELSE su.name
-        END as other_user_name,
-        CASE 
-          WHEN m.sender_id = $1 THEN ru.email
-          ELSE su.email
-        END as other_user_email,
-        CASE 
-          WHEN m.sender_id = $1 THEN ru.role
-          ELSE su.role
-        END as other_user_role,
+        u.name as other_user_name,
+        u.email as other_user_email,
+        u.role as other_user_role,
         MAX(m.sent_at) as last_message_time,
         COUNT(CASE WHEN m.receiver_id = $1 AND m.read_status = false THEN 1 END) as unread_count
-      FROM messages m
-      JOIN users su ON m.sender_id = su.id
-      JOIN users ru ON m.receiver_id = ru.id
-      WHERE m.sender_id = $1 OR m.receiver_id = $1
+      FROM interaction_requests ir
+      JOIN users u ON u.id = (CASE WHEN ir.student_id = $1 THEN ir.alumni_id ELSE ir.student_id END)
+      LEFT JOIN messages m ON 
+        ((m.sender_id = ir.student_id AND m.receiver_id = ir.alumni_id) OR
+         (m.sender_id = ir.alumni_id AND m.receiver_id = ir.student_id))
+      WHERE (ir.student_id = $1 OR ir.alumni_id = $1) AND ir.status = 'accepted'
       GROUP BY other_user_id, other_user_name, other_user_email, other_user_role
-      ORDER BY last_message_time DESC
+      ORDER BY last_message_time DESC NULLS LAST
     `;
     
     const result = await pool.query(query, [user_id]);
